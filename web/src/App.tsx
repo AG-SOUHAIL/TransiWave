@@ -1,122 +1,56 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { solve, toDb } from "./physics/network";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [p, setP] = useState({ a1: 10, a2: 11, at: 10.4, L: 15.4 });
+
+  const data = Array.from({ length: 51 }, (_, i) => {
+    const f = 9.5 + i * 0.01;
+    const run = (profile: { radius: number; length: number }[]) =>
+      toDb(solve(profile, p.a1 / 1000, p.a2 / 1000, f * 1e9).s11);
+    return {
+      f: f.toFixed(2),
+      brusque: run([]),
+      quart: run([{ radius: p.at / 1000, length: p.L / 1000 }]),
+    };
+  });
+
+  const sliders = [
+    { key: "a1", label: "Rayon a1 (mm)", min: 9.5, max: 12, step: 0.1 },
+    { key: "a2", label: "Rayon a2 (mm)", min: 9.5, max: 12, step: 0.1 },
+    { key: "at", label: "Rayon section λ/4 (mm)", min: 9.5, max: 12, step: 0.01 },
+    { key: "L", label: "Longueur section (mm)", min: 0, max: 40, step: 0.1 },
+  ] as const;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="min-h-screen bg-slate-950 p-8 text-slate-100">
+      <h1 className="text-3xl font-bold">TransiWave</h1>
+      <p className="text-slate-400">Adaptation entre guides circulaires, mode TE11</p>
 
-      <div className="ticks"></div>
+      <div className="mt-8 max-w-md space-y-4">
+        {sliders.map((s) => (
+          <label key={s.key} className="block">
+            {s.label} : {p[s.key]}
+            <input
+              type="range" className="w-full"
+              min={s.min} max={s.max} step={s.step} value={p[s.key]}
+              onChange={(e) => setP({ ...p, [s.key]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <h2 className="mt-8 text-xl">S11 (dB) en fonction de f (GHz)</h2>
+      <LineChart width={700} height={350} data={data}>
+        <CartesianGrid stroke="#334155" />
+        <XAxis dataKey="f" />
+        <YAxis domain={[-80, 0]} />
+        <Tooltip contentStyle={{ background: "#0f172a" }} />
+        <Legend />
+        <Line dataKey="brusque" name="Saut brusque" stroke="#f87171" dot={false} />
+        <Line dataKey="quart" name="Quart d'onde" stroke="#38bdf8" dot={false} />
+      </LineChart>
+    </main>
+  );
 }
-
-export default App
